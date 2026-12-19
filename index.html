@@ -1,0 +1,635 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="theme-color" content="#0b6e6e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Words Quiz">
+<meta name="description" content="4000 Essential English Words lug'at testi">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>:root{color-scheme:light}html,body{margin:0}[hidden]{display:none!important}</style>
+<title>Essential Words Quiz</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: one centered column (max 640px): unit grid on home, one question per screen in the quiz, score and missed words at the end. Cool grey ground, deep teal accent, green/red for right/wrong. */
+:root {
+  --bg: #f1f4f6;
+  --surface: #ffffff;
+  --fg: #14202b;
+  --muted: #566774;
+  --line: #d6dee4;
+  --accent: #0b6e6e;
+  --accent-fg: #ffffff;
+  --accent-soft: #dcefee;
+  --good: #14733a;
+  --good-soft: #dbf2e3;
+  --bad: #b3261e;
+  --bad-soft: #fbe3e1;
+  --font-display: "Space Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e171d;
+    --surface: #17232c;
+    --fg: #e7eef2;
+    --muted: #92a3af;
+    --line: #2a3a46;
+    --accent: #4fc3be;
+    --accent-fg: #062321;
+    --accent-soft: #163a3d;
+    --good: #5fd08a;
+    --good-soft: #14331f;
+    --bad: #ff8f86;
+    --bad-soft: #3b1d1b;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e171d;
+  --surface: #17232c;
+  --fg: #e7eef2;
+  --muted: #92a3af;
+  --line: #2a3a46;
+  --accent: #4fc3be;
+  --accent-fg: #062321;
+  --accent-soft: #163a3d;
+  --good: #5fd08a;
+  --good-soft: #14331f;
+  --bad: #ff8f86;
+  --bad-soft: #3b1d1b;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font: 16px/1.5 var(--font-body);
+  padding-block: 20px 40px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 640px; margin: 0 auto; }
+button { font: inherit; color: inherit; }
+button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+h1 {
+  font-family: var(--font-display);
+  font-size: clamp(1.7rem, 6vw, 2.2rem);
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  margin: 8px 0 6px;
+  text-wrap: balance;
+}
+.sub { color: var(--muted); margin: 0; }
+.label {
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  font-weight: 600;
+  margin: 26px 0 10px;
+}
+.chips { display: flex; gap: 8px; flex-wrap: wrap; }
+.chip {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  padding: 8px 16px;
+  border-radius: 999px;
+  font-weight: 500;
+  cursor: pointer;
+  min-height: 42px;
+}
+.chip[aria-pressed="true"] { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+
+.units { margin-top: 12px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.unit-btn {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  border-radius: 10px;
+  min-height: 62px;
+  padding: 6px 4px;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 0;
+}
+.unit-btn b { font-family: var(--font-display); font-size: 1.3rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.unit-btn span { font-size: 0.6875rem; color: var(--muted); letter-spacing: 0.04em; text-transform: uppercase; }
+.unit-btn.on { border-color: var(--accent); }
+.unit-btn.sel { background: var(--accent); border-color: var(--accent); }
+.unit-btn.on.sel b, .unit-btn.on.sel span { color: var(--accent-fg); }
+.unit-btn.on b { color: var(--accent); }
+.unit-btn.done { background: var(--accent-soft); }
+.unit-btn:hover:not(:disabled) { border-color: var(--accent); }
+.unit-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.modes { display: grid; gap: 8px; margin-top: 12px; }
+.mode {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  text-align: left;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  border-radius: 12px;
+  padding: 14px 16px;
+  cursor: pointer;
+  min-height: 56px;
+  width: 100%;
+}
+.mode:hover:not(:disabled) { border-color: var(--accent); }
+.mode:disabled { opacity: 0.5; cursor: not-allowed; }
+.mode strong { font-weight: 600; }
+.mode .n { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 0.875rem; white-space: nowrap; }
+.hint { color: var(--muted); font-size: 0.875rem; margin-top: 22px; }
+.qn { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.qn input {
+  width: 96px; min-height: 44px; padding: 8px 12px; font: inherit; font-variant-numeric: tabular-nums;
+  color: var(--fg); background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+}
+.qn input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.qnnote { color: var(--muted); font-size: 0.875rem; margin: 6px 0 0; }
+
+.bar { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+.ghost { background: none; border: 0; color: var(--muted); cursor: pointer; padding: 8px 6px; min-height: 40px; white-space: nowrap; }
+.progress { flex: 1; height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; min-width: 0; }
+.progress i { display: block; height: 100%; width: 0; background: var(--accent); transition: width 0.25s; }
+.stat { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 0.875rem; white-space: nowrap; }
+
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 20px 18px; }
+.tag {
+  display: inline-block;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--accent);
+  background: var(--accent-soft);
+  padding: 3px 10px;
+  border-radius: 999px;
+  margin-bottom: 12px;
+}
+.word {
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 9vw, 2.8rem);
+  line-height: 1.1;
+  font-weight: 700;
+  margin: 0 0 4px;
+  overflow-wrap: anywhere;
+}
+.pos { color: var(--muted); margin: 0 0 4px; font-size: 0.9375rem; }
+
+.opts { display: grid; gap: 10px; margin-top: 16px; }
+.opt {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  text-align: left;
+  border: 1.5px solid var(--line);
+  background: var(--bg);
+  border-radius: 10px;
+  padding: 12px 14px;
+  cursor: pointer;
+  min-height: 56px;
+}
+.opt:hover:not(:disabled) { border-color: var(--accent); }
+.opt:disabled { cursor: default; }
+.opt .k {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: 7px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+.opt .t { min-width: 0; overflow-wrap: anywhere; font-size: 1.0625rem; }
+.opt.good { border-color: var(--good); background: var(--good-soft); }
+.opt.good .k { background: var(--good); color: var(--surface); border-color: var(--good); }
+.opt.bad { border-color: var(--bad); background: var(--bad-soft); }
+.opt.bad .k { background: var(--bad); color: var(--surface); border-color: var(--bad); }
+.opt.dim { opacity: 0.55; }
+
+.fb { margin-top: 16px; padding: 12px 16px; border-radius: 10px; }
+.fb.good { background: var(--good-soft); }
+.fb.bad { background: var(--bad-soft); }
+.fb .v { font-weight: 700; margin: 0 0 4px; }
+.fb.good .v { color: var(--good); }
+.fb.bad .v { color: var(--bad); }
+.fb .ex { margin: 0; font-size: 0.9375rem; color: var(--muted); font-style: italic; overflow-wrap: anywhere; }
+
+.primary, .secondary {
+  display: block;
+  width: 100%;
+  border-radius: 10px;
+  padding: 14px 18px;
+  font-weight: 600;
+  cursor: pointer;
+  min-height: 52px;
+  margin-top: 12px;
+  text-align: center;
+}
+.primary { background: var(--accent); color: var(--accent-fg); border: 0; }
+.primary:disabled { opacity: 0.5; cursor: not-allowed; }
+#multiBox { margin-top: 4px; }
+#multiBox .ghost { display: block; margin: 4px auto 0; }
+.secondary { background: var(--surface); border: 1px solid var(--line); }
+.secondary:hover { border-color: var(--accent); }
+
+.score { font-family: var(--font-display); font-size: clamp(3.2rem, 14vw, 4.5rem); line-height: 1; font-weight: 700; margin: 4px 0 4px; font-variant-numeric: tabular-nums; }
+.verdict { color: var(--muted); margin: 0 0 8px; }
+.missed { margin: 14px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.missed li { display: flex; flex-wrap: wrap; gap: 4px 10px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+.missed b { color: var(--bad); }
+.missed span { color: var(--muted); }
+
+@media (prefers-reduced-motion: reduce) { .progress i { transition: none; } }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <section id="home">
+    <h1>Essential Words Quiz</h1>
+    <p class="sub">4000 Essential English Words · lug'atni yodlash</p>
+
+    <div class="label">Yo'nalish</div>
+    <div class="chips" id="dirs" role="group" aria-label="Yo'nalish"></div>
+
+    <div class="label">Nechta so'z takrorlaymiz?</div>
+    <div class="qn">
+      <input id="qn" type="number" inputmode="numeric" min="1" step="1" aria-label="Savollar soni">
+      <div class="chips" id="qnChips" role="group" aria-label="Tez tanlash"></div>
+    </div>
+    <p class="qnnote" id="qnNote"></p>
+
+    <div class="label">Unit tanlang</div>
+    <div class="chips" id="pick" role="group" aria-label="Tanlash usuli"></div>
+    <div class="units" id="units"></div>
+    <div id="multiBox" hidden>
+      <button class="primary" id="multiStart" type="button"></button>
+      <button class="ghost" id="multiClear" type="button">Tanlovni tozalash</button>
+    </div>
+    <div class="modes" id="modes"></div>
+
+    <p class="hint">Har savolda 4 ta variant bor. Klaviaturada 1–4 yoki A–D bosing. Xato qilgan so'zlaringiz shu qurilmada eslab qolinadi. Nechta so'z takrorlashni o'zingiz yozing (masalan 60 yoki 100), keyin unit yoki rejimni tanlang.</p>
+  </section>
+
+  <section id="quiz" hidden>
+    <div class="bar">
+      <button class="ghost" id="exit" type="button">← Chiqish</button>
+      <div class="progress" aria-hidden="true"><i id="prog"></i></div>
+      <span class="stat" id="count"></span>
+    </div>
+    <div class="card">
+      <span class="tag" id="tag"></span>
+      <h2 class="word" id="word"></h2>
+      <p class="pos" id="pos"></p>
+      <div class="opts" id="opts"></div>
+      <div class="fb" id="fb" hidden aria-live="polite">
+        <p class="v" id="fbv"></p>
+        <p class="ex" id="fbe"></p>
+      </div>
+    </div>
+    <button class="primary" id="next" type="button" hidden>Keyingi</button>
+  </section>
+
+  <section id="result" hidden>
+    <div class="card">
+      <span class="tag" id="rtitle"></span>
+      <div class="score" id="rscore"></div>
+      <p class="verdict" id="rverdict"></p>
+      <ul class="missed" id="missed"></ul>
+    </div>
+    <button class="primary" id="retryWrong" type="button" hidden>Xatolarni qayta ishlash</button>
+    <button class="secondary" id="again" type="button">Qayta boshlash</button>
+    <button class="secondary" id="toHome" type="button">Bosh sahifa</button>
+  </section>
+</main>
+
+<script>
+(function () {
+  var V = {"1":[{"w":"afraid","uz":"qo'rqmoq","p":"adj.","ex":"The woman was afraid of what she saw.","g":"fear","c":"v"},{"w":"agree","uz":"rozi bo'lmoq","p":"v.","ex":"I agree with you.","g":"agree","c":"v"},{"w":"angry","uz":"jahlda","p":"adj.","ex":"She didn't do her homework, so her father is angry.","g":"anger","c":"x"},{"w":"arrive","uz":"yetib kelmoq","p":"v.","ex":"The bus always arrives at the corner of my street at 4:00.","g":"reach","c":"v"},{"w":"attack","uz":"hujum qilmoq","p":"v.","ex":"The man with the sword attacked the other man first.","g":"harm","c":"v"},{"w":"bottom","uz":"tagi osti","p":"n.","ex":"The bottom of my shoe has a hole in it.","c":"x"},{"w":"clever","uz":"aqlli","p":"adj.","ex":"The clever boy thought of a good idea.","g":"smart","c":"x"},{"w":"cruel","uz":"shafqatsiz","p":"adj.","ex":"The cruel man yelled at his sister.","g":"bad","c":"x"},{"w":"finally","uz":"nihoyat","p":"adv.","ex":"He finally crossed the finish line after five hours of running.","c":"x"},{"w":"hide","uz":"yashirmoq","p":"v.","ex":"The other children will hide while you count to 100.","c":"v"},{"w":"hunt","uz":"ovlamoq","p":"v.","ex":"Long ago, people hunted with bows and arrows.","g":"harm","c":"v"},{"w":"lot","uz":"ko'p","p":"n.","ex":"There are a lot of apples in the basket.","g":"many","c":"x"},{"w":"middle","uz":"o'rta","p":"n.","ex":"The Canadian flag has a maple leaf in the middle of it.","c":"x"},{"w":"moment","uz":"lahza","p":"n.","ex":"I was only a few moments late for the meeting.","c":"x"},{"w":"pleased","uz":"mamnun","p":"adj.","ex":"She was pleased with the phone call she received.","g":"happy","c":"x"},{"w":"promise","uz":"va'da bermoq","p":"v.","ex":"He promised to return my key by tomorrow.","c":"v"},{"w":"reply","uz":"javob bermoq","p":"v.","ex":"She asked him what time his meeting was. He replied, \"at three.\"","c":"v"},{"w":"safe","uz":"xavfsiz","p":"adj.","ex":"Put on your seat belt in the car to be safe.","c":"x"},{"w":"trick","uz":"hiyla","p":"n.","ex":"His card trick really surprised us.","c":"x"},{"w":"well","uz":"yaxshi","p":"adv.","ex":"The couple can dance quite well.","c":"x"}],"2":[{"w":"adventure","uz":"sarguzasht","p":"n.","ex":"Riding in the rough water was an adventure.","c":"x"},{"w":"approach","uz":"yaqinlashmoq","p":"v.","ex":"The boy approached his school.","c":"v"},{"w":"carefully","uz":"ehtiyotkorlik bilan","p":"adv.","ex":"The baby carefully climbed down the stairs.","c":"x"},{"w":"chemical","uz":"kimyoviy","p":"n.","ex":"The scientist mixed the chemicals.","c":"x"},{"w":"create","uz":"yaratmoq","p":"v.","ex":"She created an igloo from blocks of snow.","c":"v"},{"w":"evil","uz":"yomonlik","p":"adj.","ex":"The evil figure scared us all.","g":"bad","c":"x"},{"w":"experiment","uz":"tajriba","p":"n.","ex":"The student did an experiment in science class.","g":"exp","c":"x"},{"w":"kill","uz":"o'ldirmoq","p":"v.","ex":"I killed the fly with a fly swatter.","g":"harm","c":"v"},{"w":"laboratory","uz":"laboratoriya","p":"n.","ex":"My mother works in a laboratory.","c":"x"},{"w":"laugh","uz":"kulmoq","p":"n.","ex":"The sound of their laugh filled the room.","c":"v"},{"w":"loud","uz":"baland ovozda","p":"adj.","ex":"The man's voice was so loud that we all could hear him.","c":"x"},{"w":"nervous","uz":"asabiy","p":"adj.","ex":"The boy became nervous when he heard the news.","g":"fear","c":"x"},{"w":"noise","uz":"shovqin","p":"n.","ex":"The crying baby made a loud noise.","g":"sound","c":"x"},{"w":"project","uz":"loyiha","p":"n.","ex":"His afternoon work project was to paint the room green.","c":"x"},{"w":"scare","uz":"qo'rqitmoq","p":"v.","ex":"My uncle was scared by what he saw in the room.","g":"fear","c":"v"},{"w":"secret","uz":"sir","p":"n.","ex":"The two boys were sharing a secret.","c":"x"},{"w":"shout","uz":"baqirmoq","p":"v.","ex":"My boss shouted at me because I was late for work.","c":"v"},{"w":"smell","uz":"hid","p":"v.","ex":"The two friends smelled the flower.","g":"sense","c":"x"},{"w":"terrible","uz":"qo'rqinchli","p":"adj.","ex":"The way he treated his classmate was terrible.","g":"bad","c":"x"},{"w":"worse","uz":"yomonroq","p":"adj.","ex":"Business was worse this month than last month.","g":"bad","c":"x"}],"3":[{"w":"alien","uz":"begona","p":"n.","ex":"The alien came in peace.","g":"being","c":"x"},{"w":"among","uz":"orasida","p":"prep.","ex":"There was a red apple among the green ones.","c":"x"},{"w":"chart","uz":"grafik ,jadval","p":"n.","ex":"We used a chart to see how we had improved.","c":"x"},{"w":"cloud","uz":"bulut","p":"n.","ex":"The sky was filled with white clouds.","c":"x"},{"w":"comprehend","uz":"tushunmoq","p":"v.","ex":"Henry could not comprehend the message.","c":"v"},{"w":"describe","uz":"ta'riflamoq","p":"v.","ex":"They described their tree as colorful with gold ribbon and a star.","c":"v"},{"w":"ever","uz":"qachon bo'lsa ham","p":"adv.","ex":"Going skiing last winter was the most fun I've ever had.","c":"x"},{"w":"fail","uz":"muvaffaqiyatsizlikka uchramoq","p":"v.","ex":"Since he failed to get the job, he was sad.","c":"v"},{"w":"friendly","uz":"do'stona","p":"adj.","ex":"The friendly animals came up to the girl.","c":"x"},{"w":"grade","uz":"baho","p":"n.","ex":"I managed to get good grades on my report card.","c":"x"},{"w":"instead","uz":"o'rniga","p":"adv.","ex":"He ate the carrot instead of the ice cream.","c":"x"},{"w":"library","uz":"kutubxona","p":"n.","ex":"The library at school is full of books.","c":"x"},{"w":"planet","uz":"sayyora","p":"n.","ex":"Saturn is the planet with the ring around it.","c":"x"},{"w":"report","uz":"hisobot","p":"n.","ex":"Karen had trouble writing her report.","c":"x"},{"w":"several","uz":"bir nechta","p":"adj.","ex":"He had to read several books for class.","g":"many","c":"x"},{"w":"solve","uz":"hal qilmoq","p":"v.","ex":"All the students could easily solve the math problem.","c":"v"},{"w":"suddenly","uz":"to'satdan","p":"adv.","ex":"I was suddenly surprised by the cake my friends brought me.","g":"sudden","c":"x"},{"w":"suppose","uz":"faraz qilmoq","p":"v.","ex":"I suppose I should go home now.","g":"guess","c":"v"},{"w":"universe","uz":"olam","p":"n.","ex":"The universe is so large that it cannot be measured.","c":"x"},{"w":"view","uz":"ko'rinish","p":"v.","ex":"Michael likes to view himself in the mirror.","c":"x"}],"4":[{"w":"appropriate","uz":"muvofiq","p":"adj.","ex":"It's appropriate to wear a suit when you go to the office.","c":"x"},{"w":"avoid","uz":"oldini olmoq saqlanmoq","p":"v.","ex":"Avoid the broken bottle on the floor.","g":"avoid","c":"v"},{"w":"behave","uz":"o'zini tutmoq","p":"v.","ex":"She always behaves well when her father is around.","c":"v"},{"w":"calm","uz":"sokin","p":"adj.","ex":"A nice warm bath makes me feel so calm.","g":"calm","c":"x"},{"w":"concern","uz":"tashvishlanmoq","p":"n.","ex":"I was filled with concern after reading the newspaper.","g":"fear","c":"v"},{"w":"content","uz":"mamnun","p":"adj.","ex":"The baby looked very content sitting on the floor.","g":"happy","c":"x"},{"w":"expect","uz":"kutmoq","p":"v.","ex":"I expect the bus to be here very soon.","g":"guess","c":"v"},{"w":"frequently","uz":"tez-tez","p":"adv.","ex":"We meet frequently, either at the beginning or ending of the week.","c":"x"},{"w":"habit","uz":"odat","p":"n.","ex":"Smoking is a bad habit that can kill you.","c":"x"},{"w":"instruct","uz":"ko'rsatma bermoq","p":"v.","ex":"My teacher instructs us in several subjects.","c":"v"},{"w":"issue","uz":"masala","p":"n.","ex":"The men spoke about issues that were important to the people.","g":"problem","c":"x"},{"w":"none","uz":"hech biri","p":"pron.","ex":"He spent all his money. There is none left.","c":"x"},{"w":"patient","uz":"sabrli","p":"adj.","ex":"I had to be patient and wait until 5 o'clock to leave.","g":"calm","c":"x"},{"w":"positive","uz":"ijobiy","p":"adj.","ex":"She has a positive future ahead of her after finishing college.","c":"x"},{"w":"punish","uz":"jazolamoq","p":"v.","ex":"To punish me, my teacher had me stand in the corner.","c":"v"},{"w":"represent","uz":"vakillik qilmoq","p":"v.","ex":"My lawyer will represent me in court.","c":"v"},{"w":"shake","uz":"silkitmoq","p":"v.","ex":"When people shake hands, it usually means they agree.","c":"v"},{"w":"spread","uz":"tarqalmoq","p":"v.","ex":"I like to spread butter on my toast.","c":"v"},{"w":"stroll","uz":"sayrga chiqmoq","p":"v.","ex":"My dog and I strolled through the park today.","g":"walk","c":"v"},{"w":"village","uz":"qishloq","p":"n.","ex":"There are only a few houses in my village.","c":"x"}],"5":[{"w":"aware","uz":"xabardor","p":"adj.","ex":"I was not aware of the ringing phone.","c":"x"},{"w":"badly","uz":"yomon","p":"adv.","ex":"He hurt his arm badly playing with friends.","g":"bad","c":"x"},{"w":"belong","uz":"tegishli bo'lmoq","p":"v.","ex":"The blue suit belongs to Paul.","c":"v"},{"w":"continue","uz":"davom etmoq","p":"v.","ex":"She stood under her umbrella as the rain continued to fall.","c":"v"},{"w":"error","uz":"xato","p":"n.","ex":"I made an error on my report, so my boss was angry.","c":"x"},{"w":"experience","uz":"tajriba","p":"n.","ex":"Rock climbing was a fun experience.","g":"exp","c":"x"},{"w":"field","uz":"maydon","p":"n.","ex":"The field of flowers looked so pretty.","c":"x"},{"w":"hurt","uz":"jarohat olmoq","p":"v.","ex":"She hurt her leg falling down the stairs.","g":"harm","c":"v"},{"w":"judgment","uz":"hukm baho","p":"n.","ex":"It's good judgment to recycle your aluminum cans.","c":"x"},{"w":"likely","uz":"ehtimol","p":"adv.","ex":"I will likely stay at home and watch TV tonight.","g":"maybe","c":"x"},{"w":"normal","uz":"oddiy","p":"adj.","ex":"It is normal for me to bathe every night.","c":"x"},{"w":"rare","uz":"noyob","p":"adj.","ex":"It is rare for him to miss his flight.","c":"x"},{"w":"relax","uz":"rohatlanmoq","p":"v.","ex":"The frog relaxed in the warm sun.","g":"rest","c":"v"},{"w":"request","uz":"so'ramoq","p":"v.","ex":"The little girl requested a special gift from Santa Claus.","g":"need","c":"v"},{"w":"reside","uz":"yashamoq","p":"v.","ex":"My brother and his family reside in a lovely house on the beach.","c":"v"},{"w":"result","uz":"natija","p":"n.","ex":"As a result of all the rain, the man had to climb on the roof.","g":"result","c":"x"},{"w":"roll","uz":"dumalamoq","p":"v.","ex":"You must roll the ball into the pins when you bowl.","c":"v"},{"w":"since","uz":"chunki","p":"prep.","ex":"Since 1992, he has been driving that car.","c":"x"},{"w":"visible","uz":"ko'rinadigan","p":"adj.","ex":"The moon and stars were visible in the night sky.","c":"x"},{"w":"wild","uz":"yovvoyi","p":"adj.","ex":"You should be careful around a fox, because it is a wild animal.","c":"x"}],"6":[{"w":"advantage","uz":"afzallik","p":"n.","ex":"Being tall is an advantage to a basketball player.","g":"good","c":"x"},{"w":"cause","uz":"sababi","p":"v.","ex":"The cold weather caused her to get sick.","c":"x"},{"w":"choice","uz":"tanlov","p":"n.","ex":"I had my choice of five doors to open.","g":"choose","c":"x"},{"w":"community","uz":"jamoa","p":"n.","ex":"The kids from my community usually play together.","c":"x"},{"w":"dead","uz":"o'lik","p":"adj.","ex":"A dead person is usually buried in the ground.","c":"x"},{"w":"distance","uz":"masofa","p":"n.","ex":"The distance between the Earth and the Moon is 384,400 kilometers.","c":"x"},{"w":"escape","uz":"qochmoq","p":"v.","ex":"The butterfly could not escape from the cage.","g":"avoid","c":"v"},{"w":"face","uz":"yuz","p":"v.","ex":"My sister and I have to find a better way to face our differences.","c":"x"},{"w":"follow","uz":"amal qilmoq, ortidan bormoq","p":"v.","ex":"The little boy followed his mother home.","c":"v"},{"w":"fright","uz":"qo'rquv","p":"n.","ex":"She was filled with fright.","g":"fear","c":"x"},{"w":"ghost","uz":"arvoh","p":"n.","ex":"Many people are afraid of ghosts.","c":"x"},{"w":"individual","uz":"shaxs","p":"n.","ex":"Only one individual could win the bicycle race.","c":"x"},{"w":"pet","uz":"uy hayvoni","p":"n.","ex":"Out of all my pets, the dog is my favorite.","c":"x"},{"w":"reach","uz":"erishmoq, yetib bormoq","p":"v.","ex":"I was happy to finally reach my destination.","g":"reach","c":"v"},{"w":"return","uz":"qaytmoq","p":"v.","ex":"I was happy to return home to my mom after school.","c":"v"},{"w":"survive","uz":"omon qolmoq","p":"v.","ex":"My dog survived her fall into the water.","g":"stay","c":"v"},{"w":"upset","uz":"xafa","p":"adj.","ex":"She was upset because she broke her toy.","g":"anger","c":"x"},{"w":"voice","uz":"ovoz","p":"n.","ex":"He used a microphone, so everyone could hear his voice.","g":"sound","c":"x"},{"w":"weather","uz":"ob-havo","p":"n.","ex":"The weather can be sunny, rainy, or cold.","c":"x"},{"w":"wise","uz":"dono","p":"adj.","ex":"Many people believe that owls are very wise animals.","g":"smart","c":"x"}],"7":[{"w":"allow","uz":"ruxsat bermoq","p":"v.","ex":"Having a ticket will allow you to enter the show.","g":"agree","c":"v"},{"w":"announce","uz":"e'lon qilmoq","p":"v.","ex":"He announced to everyone his new idea for the company.","c":"v"},{"w":"beside","uz":"yonida","p":"prep.","ex":"The two brothers stood beside each other.","c":"x"},{"w":"challenge","uz":"qiyinchilik","p":"n.","ex":"It was a challenge to climb to the top of the mountain.","g":"problem","c":"x"},{"w":"claim","uz":"takidlamoq","p":"v.","ex":"He claimed to know why the country's laws were weak.","c":"v"},{"w":"condition","uz":"holat","p":"n.","ex":"The patient's condition was very good.","c":"x"},{"w":"contribute","uz":"hissa qo'shmoq","p":"v.","ex":"We decided to contribute money to the new hospital.","c":"v"},{"w":"difference","uz":"farq","p":"n.","ex":"The biggest difference between the birds is the color of their feathers.","g":"diff","c":"x"},{"w":"divide","uz":"bo'lmoq","p":"v.","ex":"We divided the pizza.","c":"v"},{"w":"expert","uz":"mutaxassis","p":"n.","ex":"The wizard was an expert at magic.","c":"x"},{"w":"famous","uz":"mashhur","p":"adj.","ex":"The Eiffel Tower in Paris is very famous.","c":"x"},{"w":"force","uz":"kuch","p":"n.","ex":"He used all his force to try and open the door.","c":"x"},{"w":"harm","uz":"zarar","p":"n.","ex":"A hot iron can cause great harm if you are not careful.","g":"harm","c":"x"},{"w":"lay","uz":"yotadi","p":"v.","ex":"Don't lay your socks on the floor.","c":"x"},{"w":"peace","uz":"tinchlik","p":"n.","ex":"A white dove is a symbol for peace.","c":"x"},{"w":"prince","uz":"shahzoda","p":"n.","ex":"The prince and the princess were married.","c":"x"},{"w":"protect","uz":"himoya qilmoq","p":"v.","ex":"Firemen protect us from fires.","g":"protect","c":"v"},{"w":"sense","uz":"ma'no","p":"v.","ex":"I could sense that he was watching me.","g":"sense","c":"x"},{"w":"sudden","uz":"to'satdan","p":"adj.","ex":"He felt a sudden pain in his chest.","g":"sudden","c":"x"},{"w":"therefore","uz":"shuning uchun","p":"adv.","ex":"He is fat. Therefore, he will go on a diet.","c":"x"}],"8":[{"w":"accept","uz":"qabul qilmoq","p":"v.","ex":"I accepted the girl's very nice gift.","g":"agree","c":"v"},{"w":"arrange","uz":"tartibga solmoq","p":"v.","ex":"Please arrange the bowling pins in order so we can play.","g":"arrange","c":"v"},{"w":"attend","uz":"qatnashmoq","p":"v.","ex":"My sister and I attend the same school.","c":"v"},{"w":"balance","uz":"muvozanat","p":"v.","ex":"We saw an elephant balance itself on a ball.","c":"x"},{"w":"contrast","uz":"farq","p":"n.","ex":"The contrast between my parents is very noticeable.","g":"diff","c":"x"},{"w":"encourage","uz":"rag'batlantirmoq","p":"v.","ex":"My football coach will encourage us when we are losing.","c":"v"},{"w":"familiar","uz":"tanish","p":"adj.","ex":"The two friends were very familiar with each other.","c":"x"},{"w":"grab","uz":"changallamoq","p":"v.","ex":"I grabbed a pear from the tree.","c":"v"},{"w":"hang","uz":"osib qo'ymoq","p":"v.","ex":"I drew a picture of my family, and my mother hung it on the wall.","c":"v"},{"w":"huge","uz":"katta","p":"adj.","ex":"At work, my father drives a huge truck.","c":"x"},{"w":"necessary","uz":"zarur","p":"adj.","ex":"It is necessary to have a passport when you travel to a foreign country.","g":"need","c":"x"},{"w":"pattern","uz":"naqsh, tartib","p":"n.","ex":"My pattern of brushing my teeth is the same as most people's.","c":"x"},{"w":"propose","uz":"taklif qilmoq","p":"v.","ex":"Santa Claus proposed that I try to be a good boy all year.","c":"v"},{"w":"purpose","uz":"maqsad","p":"n.","ex":"The purpose of exercising is to get into shape.","g":"purpose","c":"x"},{"w":"release","uz":"ozod qilmoq","p":"v.","ex":"She released the bird from her hands.","c":"v"},{"w":"require","uz":"talab qilmoq","p":"v.","ex":"We require teachers to have a university degree.","g":"need","c":"v"},{"w":"single","uz":"yakka","p":"adj.","ex":"I have a single key in my hand.","g":"alone","c":"x"},{"w":"success","uz":"muvaffaqiyat","p":"n.","ex":"My daughter was a big success at school.","c":"x"},{"w":"tear","uz":"ko'z yoshi, yirtmoq","p":"v.","ex":"It is easy to tear paper.","c":"v"},{"w":"theory","uz":"nazariya","p":"n.","ex":"We talked about Einstein's theory of relativity in class.","c":"x"}],"9":[{"w":"against","uz":"qarshi","p":"prep.","ex":"They both leaned against the wall.","c":"x"},{"w":"beach","uz":"sohil","p":"n.","ex":"The little girl built a sandcastle on the beach.","c":"x"},{"w":"damage","uz":"zarar","p":"v.","ex":"The car was damaged in the accident.","g":"harm","c":"x"},{"w":"discover","uz":"kashf qilmoq","p":"v.","ex":"I discovered some new information in this book!","g":"find","c":"v"},{"w":"emotion","uz":"hissiyot","p":"n.","ex":"Anger is a common emotion that we all feel.","c":"x"},{"w":"fix","uz":"tuzatmoq","p":"v.","ex":"My dad has many tools to help him fix broken things.","c":"v"},{"w":"frank","uz":"samimiy","p":"adj.","ex":"The teacher had a frank discussion with her students.","c":"x"},{"w":"identify","uz":"aniqlash","p":"v.","ex":"I used the file to identify his name.","g":"find","c":"x"},{"w":"island","uz":"orol","p":"n.","ex":"Japan is a group of islands.","c":"x"},{"w":"ocean","uz":"okean","p":"n.","ex":"The ocean can make powerful waves.","c":"x"},{"w":"perhaps","uz":"ehtimol","p":"adv.","ex":"Perhaps I will eat an apple for lunch.","g":"maybe","c":"x"},{"w":"pleasant","uz":"yoqimli","p":"adj.","ex":"The character had a pleasant look on its face.","g":"happy","c":"x"},{"w":"prevent","uz":"oldini olmoq","p":"v.","ex":"The handcuffs prevented me from moving my hands.","g":"avoid","c":"v"},{"w":"rock","uz":"tosh","p":"n.","ex":"I stacked rocks on top of one another.","c":"x"},{"w":"save","uz":"asramoq","p":"v.","ex":"I want to help save the world.","g":"protect","c":"v"},{"w":"step","uz":"qadam","p":"v.","ex":"Be careful where you step.","g":"walk","c":"x"},{"w":"still","uz":"hali ham","p":"adv.","ex":"They are still waiting in line to get tickets.","c":"x"},{"w":"taste","uz":"ta'm, tatib ko'rmoq","p":"n.","ex":"The taste of the fruit was sweet.","c":"v"},{"w":"throw","uz":"otmoq","p":"v.","ex":"The pitcher can throw the baseball very fast.","c":"v"},{"w":"wave","uz":"to'lqin","p":"n.","ex":"The water was filled with large blue waves.","c":"x"}],"10":[{"w":"benefit","uz":"foyda, ustun jihat","p":"n.","ex":"Being able to fly is a good benefit to birds.","g":"good","c":"x"},{"w":"certain","uz":"ishonchi komil","p":"adj.","ex":"I am certain that zebras have stripes.","c":"x"},{"w":"chance","uz":"imkoniyat, shans","p":"n.","ex":"I had a chance to see the Roman Coliseum last summer.","c":"x"},{"w":"effect","uz":"ta'sir, samara","p":"n.","ex":"The medicine had a good effect on the boy.","g":"result","c":"x"},{"w":"essential","uz":"juda muhim, zarur(iy)","p":"adj.","ex":"It is essential to have oxygen when you scuba dive.","g":"need","c":"x"},{"w":"far","uz":"uzoq, olis","p":"adj.","ex":"It's far going from the east coast to the west coast of America.","c":"x"},{"w":"focus","uz":"diqqatini qaratmoq","p":"v.","ex":"My mom always helps me to focus on my school work.","c":"v"},{"w":"function","uz":"funksiya, vazifa","p":"n.","ex":"The function of a flashlight is to help you see in the dark.","g":"purpose","c":"x"},{"w":"grass","uz":"maysa, o't","p":"n.","ex":"The grass looked so soft and green.","c":"x"},{"w":"guard","uz":"qo'riqlamoq","p":"v.","ex":"The police officer will guard us from any harm.","g":"protect","c":"v"},{"w":"image","uz":"rasm, ko'rinish","p":"n.","ex":"The image of her eye was very clear.","c":"x"},{"w":"immediate","uz":"tezkor","p":"adj.","ex":"An immediate response came from the pizza place.","c":"x"},{"w":"primary","uz":"asosiy, birinchi darajali","p":"adj.","ex":"His primary thoughts are about money.","c":"x"},{"w":"proud","uz":"faxrlangan","p":"adj.","ex":"She is proud of the picture she drew of her house.","c":"x"},{"w":"remain","uz":"qolmoq","p":"v.","ex":"My sister had to remain home since she was sick.","g":"stay","c":"v"},{"w":"rest","uz":"dam olmoq","p":"v.","ex":"I rested on the couch after work.","g":"rest","c":"v"},{"w":"separate","uz":"alohida, ajralgan, bo'lak","p":"adj.","ex":"New York and Los Angeles are in two separate parts of America.","g":"alone","c":"x"},{"w":"site","uz":"joy","p":"n.","ex":"We found the perfect site for our picnic.","c":"x"},{"w":"tail","uz":"dum","p":"n.","ex":"Our dog wags its tail when it's happy.","c":"x"},{"w":"trouble","uz":"muammo; qiyinchilik","p":"n.","ex":"I have trouble working with my boss.","g":"problem","c":"x"}],"11":[{"w":"anymore","uz":"boshqa hech qachon","p":"adv.","ex":"Her old pants don't fit her anymore.","c":"x"},{"w":"asleep","uz":"uxlagan, uxlab qolgan","p":"adj.","ex":"The baby has been asleep for hours.","c":"x"},{"w":"berry","uz":"rezavor","p":"n.","ex":"The berry looked delicious.","c":"x"},{"w":"collect","uz":"yig'moq, to'plamoq","p":"v.","ex":"I collected shells when I was younger.","c":"v"},{"w":"compete","uz":"musobaqalashmoq, belashmoq","p":"v.","ex":"He will compete with very good athletes.","c":"v"},{"w":"conversation","uz":"suhbat","p":"n.","ex":"There were two conversations going on at once.","c":"x"},{"w":"creature","uz":"mavjudot","p":"n.","ex":"The creature we saw today was either a dolphin or a porpoise.","g":"being","c":"x"},{"w":"decision","uz":"qaror","p":"n.","ex":"He made the wrong decision.","g":"choose","c":"x"},{"w":"either","uz":"u yoki bu","p":"conj.","ex":"You can choose to be either white or black when you play chess.","c":"x"},{"w":"forest","uz":"o'rmon","p":"n.","ex":"I love to go walking in the forest.","c":"x"},{"w":"ground","uz":"yer","p":"n.","ex":"The ground under our feet was dry and brown.","c":"x"},{"w":"introduce","uz":"tanishtirmoq","p":"v.","ex":"I introduced myself to our newest co-worker today.","c":"v"},{"w":"marry","uz":"turmush qurmoq","p":"v.","ex":"Rose and Henry were married, and they lived happily.","c":"v"},{"w":"prepare","uz":"tayyorlanmoq, tayyorlamoq","p":"v.","ex":"I prepared my speech to the class.","g":"arrange","c":"v"},{"w":"sail","uz":"qayiqda suzmoq; suzib ketmoq","p":"v.","ex":"I love to sail my boat on the lake.","c":"v"},{"w":"serious","uz":"jiddiy, og'ir","p":"adj.","ex":"The accident was very serious.","c":"x"},{"w":"spend","uz":"o'tkazmoq, sarflamoq","p":"v.","ex":"I like to spend my free time fishing.","c":"v"},{"w":"strange","uz":"noodatiy, g'alati","p":"adj.","ex":"Joe had a strange look on his face after he saw what happened.","c":"x"},{"w":"truth","uz":"haqiqat","p":"n.","ex":"He was telling the truth about seeing a large green snake.","c":"x"},{"w":"wake","uz":"uyg'onmoq","p":"v.","ex":"He is always full of energy when he wakes in the morning.","c":"v"}],"12":[{"w":"alone","uz":"yolg'iz","p":"adj.","ex":"The boy wanted to be alone to think.","g":"alone","c":"x"},{"w":"apartment","uz":"kvartira","p":"n.","ex":"She has a nice apartment in the city.","c":"x"},{"w":"article","uz":"maqola","p":"n.","ex":"Did you read the article in the newspaper about the soccer game?","c":"x"},{"w":"artist","uz":"rassom","p":"n.","ex":"He went to Paris to become an artist.","c":"x"},{"w":"attitude","uz":"munosabat, muomala","p":"n.","ex":"John has a bad attitude. He's always angry.","c":"x"},{"w":"compare","uz":"taqqoslamoq, solishtirmoq","p":"v.","ex":"If you compare cats and dogs, you'll see that they're both good pets.","c":"v"},{"w":"judge","uz":"baho bermoq","p":"v.","ex":"The boy was going to judge how his mother's turkey tasted.","c":"v"},{"w":"magazine","uz":"jurnal","p":"n.","ex":"She likes to read fashion magazines.","c":"x"},{"w":"material","uz":"material, xom-ashyo","p":"n.","ex":"Brick is a good material for building houses.","c":"x"},{"w":"meal","uz":"ovqatlanish payti; taom","p":"n.","ex":"Breakfast is my favorite meal because I enjoy breakfast foods.","c":"x"},{"w":"method","uz":"metod, usul","p":"n.","ex":"One method to remember things is to tie a string around your finger.","c":"x"},{"w":"neighbor","uz":"qo'shni","p":"n.","ex":"I like my neighbor because he's very friendly.","c":"x"},{"w":"professional","uz":"kasbiy; professional","p":"adj.","ex":"If you want to be a pilot, you must have professional training.","c":"x"},{"w":"profit","uz":"foyda","p":"n.","ex":"I made a small profit from selling my old clothes.","g":"good","c":"x"},{"w":"quality","uz":"sifat","p":"n.","ex":"The quality of his car is very good.","c":"x"},{"w":"shape","uz":"shakl","p":"n.","ex":"The triangle is my favorite shape.","c":"x"},{"w":"space","uz":"bo'sh joy","p":"n.","ex":"I don't have much space for things in my small house.","c":"x"},{"w":"stair","uz":"zina, pilapoya","p":"n.","ex":"You can take the stairs to the second floor.","c":"x"},{"w":"symbol","uz":"ramz, belgi","p":"n.","ex":"This symbol tells us that we cannot smoke in this area.","c":"x"},{"w":"thin","uz":"oriq, ozg'in","p":"adj.","ex":"The man was thin because he didn't eat much.","c":"x"}],"13":[{"w":"blood","uz":"qon","c":"x"},{"w":"burn","uz":"olovda yoqmoq","c":"v"},{"w":"cell","uz":"kamera (turmada)","c":"x"},{"w":"contain","uz":"o'z ichiga olmoq","c":"v"},{"w":"correct","uz":"to'g'ri, bexato","c":"x"},{"w":"crop","uz":"hosil, o'rim","c":"x"},{"w":"demand","uz":"talab qilmoq","c":"v"},{"w":"equal","uz":"teng, barobar","c":"x"},{"w":"feed","uz":"ovqatlantirmoq, ovqat bermoq; boqmoq","c":"v"},{"w":"hole","uz":"teshik; chuqurcha","c":"x"},{"w":"increase","uz":"oshirmoq, ko'tarmoq","c":"v"},{"w":"lord","uz":"lord","c":"x"},{"w":"owe","uz":"qarz bo'lmoq","c":"v"},{"w":"position","uz":"pozitsiya, holat","c":"x"},{"w":"raise","uz":"ko'tarmoq","c":"v"},{"w":"responsible","uz":"aqlli, mas'uliyatli","c":"x"},{"w":"sight","uz":"manzara","c":"x"},{"w":"spot","uz":"joy, makon","c":"x"},{"w":"structure","uz":"imorat, bino","c":"x"},{"w":"whole","uz":"barcha, butun","c":"x"}],"14":[{"w":"coach","uz":"murabbiy, trener","c":"x"},{"w":"control","uz":"nazorat qilmoq, boshqarmoq","c":"v"},{"w":"description","uz":"tavsif, ta'rif","c":"x"},{"w":"direct","uz":"to'g'ridan-to'g'ri","c":"x"},{"w":"exam","uz":"imtihon","c":"x"},{"w":"example","uz":"misol, namuna","c":"x"},{"w":"limit","uz":"me'yor","c":"x"},{"w":"local","uz":"mahalliy","c":"x"},{"w":"magical","uz":"sirli; ajoyib","c":"x"},{"w":"mail","uz":"xat, maktub; pochta","c":"x"},{"w":"novel","uz":"roman","c":"x"},{"w":"outline","uz":"reja","c":"x"},{"w":"poet","uz":"shoir","c":"x"},{"w":"print","uz":"qog'ozga tushirmoq","c":"v"},{"w":"scene","uz":"epizod, sahna","c":"x"},{"w":"sheet","uz":"varoq","c":"x"},{"w":"silly","uz":"ahmoqona, be'mani","c":"x"},{"w":"store","uz":"do'kon, univermag","c":"x"},{"w":"suffer","uz":"azoblanmoq, dard chekmoq","c":"v"},{"w":"technology","uz":"texnika vositasi","c":"x"}],"15":[{"w":"across","uz":"narigi tomoniga/-da","c":"x"},{"w":"breathe","uz":"nafas olmoq","c":"v"},{"w":"characteristic","uz":"fazilat, xususiyat","c":"x"},{"w":"consume","uz":"iste'mol qilmoq, yemoq","c":"v"},{"w":"excite","uz":"hayajonlantirmoq, hayajonga solmoq","c":"v"},{"w":"extreme","uz":"keskin, shiddatli","c":"x"},{"w":"fear","uz":"qo'rquv, vahima","c":"x"},{"w":"fortunate","uz":"omadli","c":"x"},{"w":"happen","uz":"nasib qilmoq","c":"v"},{"w":"length","uz":"uzunlik","c":"x"},{"w":"mistake","uz":"xato","c":"x"},{"w":"observe","uz":"kuzatmoq, ko'rmoq","c":"v"},{"w":"opportunity","uz":"imkoniyat, imkon","c":"x"},{"w":"prize","uz":"mukofot, sovrin","c":"x"},{"w":"race","uz":"poyga","c":"x"},{"w":"realize","uz":"fahmlamoq, anglamoq, to'satdan miyasiga kelmoq","c":"v"},{"w":"respond","uz":"javob bermoq","c":"v"},{"w":"risk","uz":"xavfli tavakkal","c":"x"},{"w":"wonder","uz":"bilishni xohlamoq","c":"v"},{"w":"yet","uz":"hali ham, haligacha","c":"x"}],"16":[{"w":"academy","uz":"akademiya","c":"x"},{"w":"ancient","uz":"qadimiy","c":"x"},{"w":"board","uz":"taxta","c":"x"},{"w":"century","uz":"asr (100 yil), 100 yillik","c":"x"},{"w":"clue","uz":"ashyoviy dalil","c":"x"},{"w":"concert","uz":"konsert","c":"x"},{"w":"county","uz":"okrug (AQSHda)","c":"x"},{"w":"dictionary","uz":"lug'at","c":"x"},{"w":"exist","uz":"mavjud bo'lmoq","c":"v"},{"w":"flat","uz":"tekis, silliq","c":"x"},{"w":"gentleman","uz":"jentlmen","c":"x"},{"w":"hidden","uz":"yashirin","c":"x"},{"w":"maybe","uz":"balki, ehtimol","c":"x"},{"w":"officer","uz":"ofitser","c":"x"},{"w":"original","uz":"asl nusxadagi","c":"x"},{"w":"pound","uz":"urmoq, qoqmoq","c":"v"},{"w":"process","uz":"jarayon","c":"x"},{"w":"publish","uz":"chop etmoq, nashr qilmoq","c":"v"},{"w":"theater","uz":"teatr","c":"x"},{"w":"wealth","uz":"boylik, mol-davlat","c":"x"}],"17":[{"w":"appreciate","uz":"qadrlamoq; ma'nosini tushunmoq","c":"v"},{"w":"available","uz":"mavjud, bor, bo'sh","c":"x"},{"w":"beat","uz":"yengmoq; yengib chiqmoq","c":"v"},{"w":"bright","uz":"yorqin","c":"x"},{"w":"celebrate","uz":"nishonlamoq","c":"v"},{"w":"determine","uz":"tanlamoq, qaror qilmoq","c":"v"},{"w":"disappear","uz":"ko'rinmay ketmoq; nari ketmoq","c":"v"},{"w":"else","uz":"boshqa, o'zga","c":"x"},{"w":"fair","uz":"xolis, adolatli, halol","c":"x"},{"w":"flow","uz":"oqmoq","c":"v"},{"w":"forward","uz":"oldinga","c":"x"},{"w":"hill","uz":"tepalik, balandlik","c":"x"},{"w":"level","uz":"daraja","c":"x"},{"w":"lone","uz":"yakka, yolg'iz","c":"x"},{"w":"puddle","uz":"ko'lmak","c":"v"},{"w":"response","uz":"javob","c":"x"},{"w":"season","uz":"fasl, mavsum","c":"x"},{"w":"solution","uz":"yechim, javob","c":"x"},{"w":"waste","uz":"behuda sovurmoq","c":"v"},{"w":"whether","uz":"-mi; yo bo'lmasa","c":"x"}],"18":[{"w":"argue","uz":"tortishmoq, janjallashmoq","c":"v"},{"w":"communicate","uz":"suhbat qurmoq","c":"v"},{"w":"crowd","uz":"omma, olomon","c":"x"},{"w":"depend","uz":"qaram bo'lmoq, muhtoj bo'lmoq","c":"v"},{"w":"dish","uz":"likop, tarelka","c":"x"},{"w":"empty","uz":"bo'sh","c":"x"},{"w":"exact","uz":"aniq","c":"x"},{"w":"fresh","uz":"yangi, hozirgina olingan; tabiiy","c":"x"},{"w":"gather","uz":"to'plamoq, yig'moq","c":"v"},{"w":"indicate","uz":"ko'rsatmoq","c":"v"},{"w":"item","uz":"buyum, narsa","c":"x"},{"w":"offer","uz":"taklif qilmoq","c":"v"},{"w":"price","uz":"narx","c":"x"},{"w":"product","uz":"mahsulot","c":"x"},{"w":"property","uz":"mulk","c":"x"},{"w":"purchase","uz":"sotib olmoq","c":"v"},{"w":"recommend","uz":"tavsiya qilmoq","c":"v"},{"w":"select","uz":"tanlamoq","c":"v"},{"w":"tool","uz":"asbob, anjom","c":"x"},{"w":"treat","uz":"munosabatda bo'lmoq","c":"v"}],"19":[{"w":"alive","uz":"tirik, hayot","c":"x"},{"w":"bone","uz":"suyak","c":"x"},{"w":"bother","uz":"harakat qilmoq, urinmoq","c":"v"},{"w":"captain","uz":"kapitan","c":"x"},{"w":"conclusion","uz":"yakun, nihoya","c":"x"},{"w":"doubt","uz":"shubha","c":"x"},{"w":"explore","uz":"tadqiq etmoq","c":"v"},{"w":"foreign","uz":"yot, begona, chet","c":"x"},{"w":"glad","uz":"hursand","c":"x"},{"w":"however","uz":"lekin, biroq, shunga qaramasdan","c":"x"},{"w":"injustice","uz":"adolatsizlik, nohaqlik","c":"x"},{"w":"international","uz":"xalqaro","c":"x"},{"w":"lawyer","uz":"huquqshunos, advokat","c":"x"},{"w":"mention","uz":"suhbatlashmoq; ta'kidlamoq","c":"v"},{"w":"policy","uz":"qoida, prinsip, qonun-qoida","c":"x"},{"w":"social","uz":"ijtimoiy","c":"x"},{"w":"speech","uz":"nutq","c":"x"},{"w":"staff","uz":"shtat, jamoa","c":"x"},{"w":"toward","uz":"sari, tomon","c":"x"},{"w":"wood","uz":"yog'och","c":"x"}],"20":[{"w":"achieve","uz":"erishmoq, qo'lga kiritmoq","c":"v"},{"w":"advise","uz":"maslahat bermoq","c":"v"},{"w":"already","uz":"allaqachon","c":"x"},{"w":"basic","uz":"oddiy, sodda, oson","c":"x"},{"w":"bit","uz":"bo'lak, parcha, burda","c":"x"},{"w":"consider","uz":"haqida o'ylamoq, o'ylab ko'rmoq","c":"v"},{"w":"destroy","uz":"vayron qilmoq, xarob qilmoq","c":"v"},{"w":"entertain","uz":"hursand qilmoq","c":"v"},{"w":"extra","uz":"qo'shimcha","c":"x"},{"w":"goal","uz":"maqsad","c":"x"},{"w":"lie","uz":"aldamoq, yolg'on gapirmoq","c":"v"},{"w":"meat","uz":"go'sht","c":"x"},{"w":"opinion","uz":"fikr, mulohaza","c":"x"},{"w":"real","uz":"real, haqiqiy","c":"x"},{"w":"reflect","uz":"aks ettirmoq","c":"v"},{"w":"regard","uz":"deb hisoblamoq","c":"v"},{"w":"serve","uz":"keltirmoq, tortmoq","c":"v"},{"w":"vegetable","uz":"sabzavot","c":"x"},{"w":"war","uz":"urush","c":"x"},{"w":"worth","uz":"arziydigan","c":"x"}],"21":[{"w":"appear","uz":"dek ko'rinmoq","c":"v"},{"w":"base","uz":"asos, taglik","c":"x"},{"w":"brain","uz":"miya","c":"x"},{"w":"career","uz":"ish faoliyati","c":"x"},{"w":"clerk","uz":"do'kon yordamchisi","c":"x"},{"w":"effort","uz":"harakat, urinish","c":"x"},{"w":"enter","uz":"kirmoq","c":"v"},{"w":"excellent","uz":"juda yaxshi, a'lo","c":"x"},{"w":"hero","uz":"qahramon","c":"x"},{"w":"hurry","uz":"shoshilmoq","c":"v"},{"w":"inform","uz":"xabar bermoq","c":"v"},{"w":"later","uz":"keyinroq","c":"x"},{"w":"leave","uz":"tark etmoq, ketmoq","c":"v"},{"w":"locate","uz":"topmoq","c":"v"},{"w":"nurse","uz":"hamshira","c":"x"},{"w":"operation","uz":"operatsiya","c":"x"},{"w":"pain","uz":"og'riq","c":"x"},{"w":"refuse","uz":"rad etmoq","c":"v"},{"w":"though","uz":"ga qaramasdan, sa ham","c":"x"},{"w":"various","uz":"turli-tuman, xar-xil","c":"x"}],"22":[{"w":"actual","uz":"haqiqiy","c":"x"},{"w":"amaze","uz":"hayratda qoldirmoq","c":"v"},{"w":"charge","uz":"narx","c":"x"},{"w":"comfort","uz":"taskin bermoq, ovutmoq","c":"v"},{"w":"contact","uz":"aloqaga chiqmoq","c":"v"},{"w":"customer","uz":"xaridor","c":"x"},{"w":"deliver","uz":"tashimoq, eltmoq","c":"v"},{"w":"earn","uz":"pul ishlab topmoq","c":"v"},{"w":"gate","uz":"darvoza","c":"x"},{"w":"include","uz":"o'z ichiga olmoq","c":"v"},{"w":"manage","uz":"boshqarmoq, olib bormoq","c":"v"},{"w":"mystery","uz":"sir, jumboq","c":"x"},{"w":"occur","uz":"yuz bermoq, sodir bo'lmoq","c":"v"},{"w":"opposite","uz":"teskari, zid","c":"x"},{"w":"plate","uz":"likop","c":"x"},{"w":"receive","uz":"olmoq, qabul qilib olmoq","c":"v"},{"w":"reward","uz":"mukofot, sovrin","c":"x"},{"w":"set","uz":"qo'ymoq, joylashtirmoq","c":"v"},{"w":"steal","uz":"o'g'irlamoq","c":"v"},{"w":"thief","uz":"o'g'ri","c":"x"}],"23":[{"w":"advance","uz":"oldinga yurmoq","c":"v"},{"w":"athlete","uz":"sportchi","c":"x"},{"w":"average","uz":"o'rtacha, o'rta tabaqali","c":"x"},{"w":"behavior","uz":"xulq-atvor","c":"x"},{"w":"behind","uz":"orqasida","c":"x"},{"w":"course","uz":"dars, kurs","c":"x"},{"w":"lower","uz":"pasaymoq, pasaytirmoq","c":"v"},{"w":"match","uz":"mos kelmoq, tushmoq","c":"v"},{"w":"member","uz":"a'zo","c":"x"},{"w":"mental","uz":"aqliy, faraziy","c":"x"},{"w":"passenger","uz":"yo'lovchi","c":"x"},{"w":"personality","uz":"shaxsiyat, o'zlik","c":"x"},{"w":"poem","uz":"sher, to'rtlik","c":"x"},{"w":"pole","uz":"ustun, xoda","c":"x"},{"w":"remove","uz":"olib tashlamoq","c":"v"},{"w":"safety","uz":"xavfsizlik","c":"x"},{"w":"shoot","uz":"otmoq, o'q uzmoq","c":"v"},{"w":"sound","uz":"tovush chiqazmoq","c":"v"},{"w":"swim","uz":"suzmoq, cho'milmoq","c":"v"},{"w":"web","uz":"o'rgimchak to'ri/uyasi","c":"x"}],"24":[{"w":"block","uz":"bo'lak","c":"x"},{"w":"cheer","uz":"qichqirmoq, ruhlantirmoq","c":"v"},{"w":"complex","uz":"murakkab, mushkul","c":"x"},{"w":"critic","uz":"tanqidchi","c":"x"},{"w":"event","uz":"tadbir, voqea","c":"x"},{"w":"exercise","uz":"mashq qilmoq","c":"v"},{"w":"fit","uz":"loyiq bo'lmoq, mos kelmoq","c":"v"},{"w":"friendship","uz":"do'stlik","c":"x"},{"w":"guide","uz":"gid, yo'lboshchi","c":"x"},{"w":"lack","uz":"yetishmovchilik, kamchilik","c":"x"},{"w":"passage","uz":"yo'lak","c":"x"},{"w":"perform","uz":"ijro etmoq","c":"v"},{"w":"pressure","uz":"bosim","c":"x"},{"w":"probable","uz":"ehtimol, bo'lishi mumkin bo'lgan","c":"x"},{"w":"public","uz":"ijtimoiy, hamma uchun","c":"x"},{"w":"strike","uz":"urmoq","c":"v"},{"w":"support","uz":"qo'llab quvvatlamoq","c":"v"},{"w":"task","uz":"topshiriq, vazifa","c":"x"},{"w":"term","uz":"termin, so'z","c":"x"},{"w":"unite","uz":"birlashmoq","c":"v"}],"25":[{"w":"associate","uz":"bog'lamoq","c":"v"},{"w":"environment","uz":"tabiat, atrof-muhit","c":"x"},{"w":"factory","uz":"fabrika, zavod","c":"x"},{"w":"feature","uz":"xususiyat, jihat","c":"x"},{"w":"instance","uz":"namuna, misol","c":"x"},{"w":"involve","uz":"jalb etmoq","c":"v"},{"w":"medicine","uz":"dori-darmon","c":"x"},{"w":"mix","uz":"aralashma","c":"x"},{"w":"organize","uz":"tashkillashtirmoq","c":"v"},{"w":"period","uz":"davr, zamon","c":"x"},{"w":"populate","uz":"yashamoq","c":"v"},{"w":"produce","uz":"ishlab chiqarmoq","c":"v"},{"w":"range","uz":"qator, miqdor","c":"x"},{"w":"recognize","uz":"tanimoq, bilmoq","c":"v"},{"w":"regular","uz":"muntazam","c":"x"},{"w":"sign","uz":"belgi, ishora","c":"x"},{"w":"tip","uz":"uch","c":"x"},{"w":"tradition","uz":"an'ana, udum","c":"x"},{"w":"trash","uz":"axlat, chiqindi","c":"x"},{"w":"wide","uz":"keng","c":"x"}],"26":[{"w":"advice","uz":"maslahat","c":"x"},{"w":"along","uz":"bo'ylab","c":"x"},{"w":"attention","uz":"diqqat, e'tibor","c":"x"},{"w":"attract","uz":"tortmoq, jalb qilmoq","c":"v"},{"w":"climb","uz":"tirmashmoq, chirmashmoq","c":"v"},{"w":"drop","uz":"tomchilamoq, tommoq","c":"v"},{"w":"final","uz":"oxirgi, so'nggi","c":"x"},{"w":"further","uz":"uzunroq, uzoqroq","c":"x"},{"w":"imply","uz":"nazarda tutmoq, ko'zda tutmoq","c":"v"},{"w":"maintain","uz":"ayni holda saqlamoq","c":"v"},{"w":"neither","uz":"hech qaysisi, hech biri","c":"x"},{"w":"otherwise","uz":"aks holda","c":"x"},{"w":"physical","uz":"jismoniy","c":"x"},{"w":"prove","uz":"isbotlamoq, dalil keltirmoq","c":"v"},{"w":"react","uz":"hodisaga munosabat bildirmoq","c":"v"},{"w":"ride","uz":"haydamoq, minmoq","c":"v"},{"w":"situated","uz":"joylashgan, o'rnashgan","c":"x"},{"w":"society","uz":"jamiyat","c":"x"},{"w":"standard","uz":"standart, me'zon","c":"x"},{"w":"suggest","uz":"taklif qilmoq, tavsiya qilmoq","c":"v"}],"27":[{"w":"actually","uz":"aslida, rosti","c":"x"},{"w":"bite","uz":"tishlamoq","c":"v"},{"w":"coast","uz":"sohil, qirg'oq","c":"x"},{"w":"deal","uz":"kelishuv, shartnoma","c":"x"},{"w":"desert","uz":"cho'l","c":"x"},{"w":"earthquake","uz":"zilzila","c":"x"},{"w":"effective","uz":"samarali","c":"x"},{"w":"examine","uz":"tekshirib ko'rmoq","c":"v"},{"w":"false","uz":"noto'g'ri, xato","c":"x"},{"w":"gift","uz":"sovg'a","c":"x"},{"w":"hunger","uz":"ochlik","c":"x"},{"w":"imagine","uz":"tasavvur qilmoq","c":"v"},{"w":"journey","uz":"sayohat","c":"x"},{"w":"puzzle","uz":"boshqotirma","c":"x"},{"w":"quite","uz":"juda, rosa","c":"x"},{"w":"rather","uz":"ma'qul ko'rmoq","c":"v"},{"w":"specific","uz":"aniq, muayyan","c":"x"},{"w":"tour","uz":"safar, sayohat","c":"x"},{"w":"trip","uz":"sayohat, safar","c":"x"},{"w":"value","uz":"qiymat, baho","c":"x"}],"28":[{"w":"band","uz":"guruh","c":"x"},{"w":"barely","uz":"arang; sal-pal","c":"x"},{"w":"boring","uz":"zeriklarli","c":"x"},{"w":"cancel","uz":"bekor qilmoq","c":"v"},{"w":"driveway","uz":"tratuar, yo'lak","c":"x"},{"w":"garbage","uz":"chiqindi, axlat","c":"x"},{"w":"instrument","uz":"asbob","c":"x"},{"w":"list","uz":"ro'yxat","c":"x"},{"w":"magic","uz":"sehr, jodu","c":"x"},{"w":"message","uz":"xabar","c":"x"},{"w":"notice","uz":"payqamoq, sezmoq","c":"v"},{"w":"own","uz":"egalik qilmoq","c":"v"},{"w":"predict","uz":"bashorat qilmoq, oldindan aytmoq","c":"v"},{"w":"professor","uz":"professor","c":"x"},{"w":"rush","uz":"yelmoq; shoshmoq","c":"v"},{"w":"schedule","uz":"jadval","c":"x"},{"w":"share","uz":"bo'lishmoq, baham ko'rmoq","c":"v"},{"w":"stage","uz":"sahna","c":"x"},{"w":"storm","uz":"bo'ron, to'fon","c":"x"},{"w":"within","uz":"ichida","c":"x"}],"29":[{"w":"advertise","uz":"reklama qilmoq","c":"v"},{"w":"assign","uz":"tayinlamoq, topshirmoq","c":"v"},{"w":"audience","uz":"auditoriya","c":"x"},{"w":"breakfast","uz":"nonushta","c":"x"},{"w":"competition","uz":"musobaqa","c":"x"},{"w":"cool","uz":"salqin, jindak sovuq","c":"x"},{"w":"gain","uz":"olmoq, oshirmoq","c":"v"},{"w":"importance","uz":"ahamiyat","c":"x"},{"w":"knowledge","uz":"bilim","c":"x"},{"w":"major","uz":"muhim, katta","c":"x"},{"w":"mean","uz":"baxil, ziqna","c":"x"},{"w":"prefer","uz":"ma'qul ko'rmoq","c":"v"},{"w":"president","uz":"prezident","c":"x"},{"w":"progress","uz":"siljish, o'sish","c":"x"},{"w":"respect","uz":"hurmat","c":"x"},{"w":"rich","uz":"boy, badavlat","c":"x"},{"w":"skill","uz":"mahorat, qobiliyat","c":"x"},{"w":"somehow","uz":"bir amallab","c":"x"},{"w":"strength","uz":"kuch, quvvat","c":"x"},{"w":"vote","uz":"ovoz bermoq","c":"v"}],"30":[{"w":"above","uz":"tepasida","c":"x"},{"w":"ahead","uz":"old tarafida","c":"x"},{"w":"amount","uz":"miqdor","c":"x"},{"w":"belief","uz":"ishonch","c":"x"},{"w":"center","uz":"markaz","c":"x"},{"w":"common","uz":"odatiy","c":"x"},{"w":"cost","uz":"narx turmoq","c":"v"},{"w":"demonstrate","uz":"ko'rsatmoq","c":"v"},{"w":"different","uz":"turlicha, o'zgacha","c":"x"},{"w":"evidence","uz":"dalil, isbot","c":"x"},{"w":"honesty","uz":"odillik, oqillik","c":"x"},{"w":"idiom","uz":"idioma","c":"x"},{"w":"independent","uz":"mustaqil","c":"x"},{"w":"inside","uz":"ichki qism","c":"x"},{"w":"master","uz":"master, usta","c":"x"},{"w":"memory","uz":"xotira; yod","c":"x"},{"w":"proper","uz":"odobdan, o'rinli","c":"x"},{"w":"scan","uz":"diqqat bilan qarab chiqmoq","c":"v"},{"w":"section","uz":"qism, bo'lim","c":"x"},{"w":"surface","uz":"yuza, sirt","c":"x"}]};
+  var UNITS = Object.keys(V).map(Number).sort(function (a, b) { return a - b; });
+  var TOTAL_UNITS = 30;
+  var LS = "essential-words-wrong-v1";
+  var LETTERS = ["A", "B", "C", "D"];
+  var mem = [];
+  var dir = "en";
+  var multi = false;
+  var sel = {};
+  var LSQ = "essential-words-qn-v1";
+  var QN = 20;
+  var S = null;
+
+  function $(id) { return document.getElementById(id); }
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+  function shuffle(a) {
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+  function allWords() {
+    var out = [];
+    UNITS.forEach(function (u) { V[u].forEach(function (w) { out.push({ u: u, w: w.w, p: w.p, c: w.c, uz: w.uz, ex: w.ex, g: w.g }); }); });
+    return out;
+  }
+  var ALL = allWords();
+  function clampQN(n) {
+    n = Math.floor(Number(n));
+    if (!isFinite(n) || n < 1) n = 1;
+    return Math.min(n, ALL.length);
+  }
+  try { var q0 = localStorage.getItem(LSQ); if (q0) QN = clampQN(q0); } catch (e) {}
+  function setQN(n) {
+    QN = clampQN(n);
+    try { localStorage.setItem(LSQ, String(QN)); } catch (e) {}
+  }
+  function wkey(x) { return x.u + "|" + x.w; }
+
+  function getWrong() {
+    try {
+      var v = JSON.parse(localStorage.getItem(LS) || "[]");
+      return Array.isArray(v) ? v : mem;
+    } catch (e) { return mem; }
+  }
+  function setWrong(a) {
+    mem = a;
+    try { localStorage.setItem(LS, JSON.stringify(a)); } catch (e) {}
+  }
+  function mark(x, ok) {
+    var w = getWrong().slice(), k = wkey(x), at = w.indexOf(k);
+    if (ok && at !== -1) w.splice(at, 1);
+    if (!ok && at === -1) w.push(k);
+    setWrong(w);
+  }
+  function wrongWords() {
+    var w = getWrong();
+    return ALL.filter(function (x) { return w.indexOf(wkey(x)) !== -1; });
+  }
+
+  /* Bitta savol: to'g'ri so'z + 3 ta chalg'ituvchi. Avval xuddi shu turdagi (adj., v., n.) so'zlardan olinadi. */
+  function makeQuestion(x, d) {
+    var ask = d === "uz" ? "uz" : "en";
+    var show = ask === "en" ? x.w : x.uz;
+    var ans = ask === "en" ? x.uz : x.w;
+    var others = shuffle(ALL.filter(function (y) { return y !== x; }));
+    var same = others.filter(function (y) { return y.c === x.c; });
+    var rest = others.filter(function (y) { return y.c !== x.c; });
+    var pool = same.concat(rest);
+    var texts = [ans], picks = [], objs = {};
+    for (var i = 0; i < pool.length && picks.length < 3; i++) {
+      if (x.g && pool[i].g === x.g) continue;
+      if (pool[i].uz === x.uz) continue;
+      var t =ask === "en" ? pool[i].uz : pool[i].w;
+      if (texts.indexOf(t) === -1) { texts.push(t); picks.push(t); objs[t] = pool[i]; }
+    }
+    var options = shuffle([ans].concat(picks));
+    return { x: x, ask: ask, show: show, ans: ans, options: options, correct: options.indexOf(ans), objs: objs };
+  }
+
+  function view(name) {
+    ["home", "quiz", "result"].forEach(function (n) { $(n).hidden = n !== name; });
+    window.scrollTo(0, 0);
+  }
+
+  /* ---------- bosh sahifa ---------- */
+  function renderHomeBody() {
+    var box = $("dirs");
+    box.textContent = "";
+    [["en", "Inglizcha → O'zbekcha"], ["uz", "O'zbekcha → Inglizcha"], ["mix", "Aralash"]].forEach(function (o) {
+      var b = el("button", "chip", o[1]);
+      b.type = "button";
+      b.setAttribute("aria-pressed", String(dir === o[0]));
+      b.onclick = function () { dir = o[0]; renderHomeBody(); };
+      box.appendChild(b);
+    });
+    var pk = $("pick");
+    pk.textContent = "";
+    [[false, "Bitta unit"], [true, "Bir nechta unit"]].forEach(function (o) {
+      var b = el("button", "chip", o[1]);
+      b.type = "button";
+      b.setAttribute("aria-pressed", String(multi === o[0]));
+      b.onclick = function () { multi = o[0]; renderHomeBody(); };
+      pk.appendChild(b);
+    });
+    var g = $("units");
+    g.textContent = "";
+    var wrongUnits = {};
+    wrongWords().forEach(function (x) { wrongUnits[x.u] = true; });
+    for (var u = 1; u <= TOTAL_UNITS; u++) {
+      (function (u) {
+        var has = !!V[u];
+        var on = !!sel[u];
+        var b = el("button", "unit-btn" + (has ? " on" : "") + (multi && on ? " sel" : ""));
+        b.type = "button";
+        b.appendChild(el("span", null, "Unit"));
+        b.appendChild(el("b", null, String(u)));
+        if (!has) b.disabled = true;
+        b.setAttribute("aria-label", "Unit " + u + (has ? ", " + V[u].length + " so'z" : ", hali qo'shilmagan"));
+        if (multi) b.setAttribute("aria-pressed", String(on));
+        b.onclick = function () {
+          if (multi) {
+            if (sel[u]) delete sel[u]; else sel[u] = true;
+            renderHomeBody();
+          } else {
+            start(unitWords(u), "Unit " + u, QN);
+          }
+        };
+        g.appendChild(b);
+      })(u);
+    }
+    var keys = Object.keys(sel).map(Number).sort(function (a, b) { return a - b; });
+    $("multiBox").hidden = !multi;
+    var ms = $("multiStart");
+    var count = 0;
+    keys.forEach(function (u) { count += V[u].length; });
+    ms.disabled = !keys.length;
+    ms.textContent = keys.length
+      ? "Boshlash · Unit " + keys.join(", ") + " · " + Math.min(QN, count) + " ta savol"
+      : "Avval unitlarni belgilang";
+    $("multiClear").hidden = !keys.length;
+    ms.onclick = function () {
+      var words = [];
+      keys.forEach(function (u) { words = words.concat(unitWords(u)); });
+      start(words, "Unit " + keys.join(", "), QN);
+    };
+    $("multiClear").onclick = function () { sel = {}; renderHomeBody(); };
+    var m = $("modes");
+    m.textContent = "";
+    function addMode(title, words, limit) {
+      var b = el("button", "mode");
+      b.type = "button";
+      b.appendChild(el("strong", null, title));
+      b.appendChild(el("span", "n", (limit ? Math.min(limit, words.length) : words.length) + " so'z"));
+      if (!words.length) b.disabled = true;
+      b.onclick = function () { start(words, title, limit); };
+      m.appendChild(b);
+    }
+    addMode("Aralash (tasodifiy so'zlar, hamma unitlardan)", ALL.slice(), QN);
+    var ww = wrongWords();
+    addMode("Xato so'zlarim", ww, QN);
+    var note = $("qnNote");
+    note.textContent = "Bitta unitda 20 ta so'z bor. Ko'proq so'z uchun \"Bir nechta unit\" yoki \"Aralash\" rejimini tanlang. Hozir: " + QN + " ta savol.";
+    var inp = $("qn");
+    if (document.activeElement !== inp) inp.value = String(QN);
+    inp.max = String(ALL.length);
+    var qc = $("qnChips");
+    qc.textContent = "";
+    [10, 20, 40, 60, 100, ALL.length].forEach(function (n) {
+      var b = el("button", "chip", n === ALL.length ? "Hammasi" : String(n));
+      b.type = "button";
+      b.setAttribute("aria-pressed", String(QN === n));
+      b.onclick = function () { setQN(n); renderHomeBody(); };
+      qc.appendChild(b);
+    });
+  }
+  function unitWords(u) {
+    return V[u].map(function (w) { return findWord(u, w.w); });
+  }
+  function findWord(u, w) {
+    for (var i = 0; i < ALL.length; i++) if (ALL[i].u === u && ALL[i].w === w) return ALL[i];
+  }
+  function renderHome() { renderHomeBody(); view("home"); }
+
+  /* ---------- test ---------- */
+  function start(words, title, limit) {
+    var list = shuffle(words.slice());
+    if (limit) list = list.slice(0, limit);
+    S = { words: words, limit: limit, list: list, pos: 0, score: 0, wrong: [], title: title, answered: false, q: null };
+    view("quiz");
+    renderQ();
+  }
+
+  function renderQ() {
+    var x = S.list[S.pos];
+    var d = dir === "mix" ? (Math.random() < 0.5 ? "en" : "uz") : dir;
+    S.q = makeQuestion(x, d);
+    S.answered = false;
+    $("prog").style.width = (S.pos / S.list.length * 100) + "%";
+    $("count").textContent = (S.pos + 1) + " / " + S.list.length;
+    $("tag").textContent = "Unit " + x.u + (S.q.ask === "en" ? " · ma'nosini toping" : " · inglizchasini toping");
+    $("word").textContent = S.q.show;
+    $("pos").textContent = S.q.ask === "en" && x.p ? x.p : "";
+    $("pos").hidden = !(S.q.ask === "en" && x.p);
+    var box = $("opts");
+    box.textContent = "";
+    S.q.options.forEach(function (t, i) {
+      var b = el("button", "opt");
+      b.type = "button";
+      b.appendChild(el("span", "k", LETTERS[i]));
+      b.appendChild(el("span", "t", t));
+      b.onclick = function () { answer(i); };
+      box.appendChild(b);
+    });
+    $("fb").hidden = true;
+    $("next").hidden = true;
+  }
+
+  function answer(i) {
+    if (!S || S.answered) return;
+    S.answered = true;
+    var q = S.q, x = q.x;
+    var ok = i === q.correct;
+    if (ok) S.score++; else S.wrong.push(x);
+    mark(x, ok);
+    var btns = $("opts").children;
+    for (var k = 0; k < btns.length; k++) {
+      btns[k].disabled = true;
+      if (k === q.correct) btns[k].classList.add("good");
+      else if (k === i) btns[k].classList.add("bad");
+      else btns[k].classList.add("dim");
+    }
+    var fb = $("fb");
+    fb.className = "fb " + (ok ? "good" : "bad");
+    $("fbv").textContent = (ok ? "To'g'ri! " : "Xato. ") + x.w + " = " + x.uz;
+    $("fbe").textContent = x.ex || "";
+    $("fbe").hidden = !x.ex;
+    fb.hidden = false;
+    var nx = $("next");
+    nx.textContent = S.pos + 1 >= S.list.length ? "Natijani ko'rish" : "Keyingi";
+    nx.hidden = false;
+    nx.focus({ preventScroll: true });
+    nx.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }
+
+  function next() {
+    if (!S || !S.answered) return;
+    if (S.pos + 1 >= S.list.length) { finish(); return; }
+    S.pos++;
+    renderQ();
+    window.scrollTo(0, 0);
+  }
+
+  function finish() {
+    var total = S.list.length;
+    var pct = Math.round(100 * S.score / total);
+    $("rtitle").textContent = S.title;
+    $("rscore").textContent = S.score + "/" + total;
+    $("rverdict").textContent = pct + "% · " + (S.wrong.length ? "Xato qilgan so'zlaringiz:" : "Hamma so'z to'g'ri! Barakalla!");
+    var ul = $("missed");
+    ul.textContent = "";
+    S.wrong.forEach(function (x) {
+      var li = el("li");
+      li.appendChild(el("b", null, x.w));
+      li.appendChild(el("span", null, x.uz));
+      ul.appendChild(li);
+    });
+    $("retryWrong").hidden = !S.wrong.length;
+    view("result");
+  }
+
+  $("next").onclick = next;
+  $("exit").onclick = renderHome;
+  $("toHome").onclick = renderHome;
+  $("again").onclick = function () { start(S.words, S.title, S.limit); };
+  $("retryWrong").onclick = function () { start(S.wrong.slice(), "Xatolar"); };
+
+  document.addEventListener("keydown", function (e) {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if ($("quiz").hidden || !S || S.answered) return;
+    var k = e.key.toLowerCase();
+    var i = "1234".indexOf(k);
+    if (i === -1) i = "abcd".indexOf(k);
+    if (i !== -1 && k.length === 1) answer(i);
+  });
+
+  if (window.__VQ_TEST__) window.__VQ_TEST__({ makeQuestion: makeQuestion, ALL: ALL, UNITS: UNITS });
+  $("qn").addEventListener("input", function () {
+    if (this.value === "") return;
+    setQN(this.value);
+    renderHomeBody();
+  });
+  $("qn").addEventListener("blur", function () { this.value = String(QN); });
+  renderHome();
+})();
+</script>
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", function () {
+    navigator.serviceWorker.register("sw.js").catch(function () {});
+  });
+}
+</script>
+</body>
+</html>
